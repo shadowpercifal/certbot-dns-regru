@@ -120,7 +120,7 @@ class _RegRuClient(object):
         data = self._create_params(record_name, {'text': record_content})
 
         try:
-            logger.debug(f'Attempting to add record: {data}')
+            logger.debug(f'Attempting to add record: {self._loggable(data)}')
             response = self.http.send('https://api.reg.ru/api/regru2/zone/add_txt', data)
         except requests.exceptions.RequestException as e:
             logger.error(f'Encountered error adding TXT record: {e}')
@@ -148,7 +148,7 @@ class _RegRuClient(object):
         })
 
         try:
-            logger.debug(f'Attempting to delete record: {data}')
+            logger.debug(f'Attempting to delete record: {self._loggable(data)}')
             response = self.http.send('https://api.reg.ru/api/regru2/zone/remove_record', data)
         except requests.exceptions.RequestException as e:
             logger.warning(f'Encountered error deleting TXT record: {e}')
@@ -159,6 +159,22 @@ class _RegRuClient(object):
             return
 
         logger.debug('Successfully deleted TXT record.')
+
+    @staticmethod
+    def _loggable(data):
+        """
+        Returns a copy of POST parameters that is safe to log.
+        Certbot writes DEBUG records to letsencrypt.log, so the account username
+        and password must not be part of them.
+        :param dict data: POST parameters
+        :returns: POST parameters with credentials masked
+        :rtype: dict
+        """
+        safe = dict(data)
+        for key in ('username', 'password'):
+            if key in safe:
+                safe[key] = '***'
+        return safe
 
     def _create_params(self, domain, input_data):
         """
